@@ -4,3 +4,4 @@ lib/*.jar
 .gradle/
 bin/
 test/work/
+test/work_persist/
