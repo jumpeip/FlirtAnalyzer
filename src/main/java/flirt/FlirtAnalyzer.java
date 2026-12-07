@@ -9,6 +9,7 @@ import ghidra.app.services.*;
 import ghidra.app.util.importer.MessageLog;
 import ghidra.framework.Application;
 import ghidra.framework.options.Options;
+import ghidra.framework.preferences.Preferences;
 import ghidra.program.model.address.AddressSetView;
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
@@ -52,6 +53,7 @@ public class FlirtAnalyzer extends AbstractAnalyzer {
 	public FlirtAnalyzer() {
 		super(NAME, DESCRIPTION, AnalyzerType.BYTE_ANALYZER);
 		setSupportsOneTimeAnalysis();
+		loadUserDefaults();
 		// Function ID runs at FUNCTION_ID_ANALYSIS.before(): come straight after it
 		setPriority(AnalysisPriority.FUNCTION_ID_ANALYSIS);
 	}
@@ -245,6 +247,55 @@ public class FlirtAnalyzer extends AbstractAnalyzer {
 				"name).");
 	}
 
+	// Ghidra keeps analysis options per program, so a value set in one program is not seen by the
+	// next import. The last values set are also kept as user preferences and used as the
+	// defaults that new programs start from (all options except the per-run report file).
+	private static final String PREF = "FlirtAnalyzer.";
+
+	private static String pref(String opt) {
+		return Preferences.getProperty(PREF + opt);
+	}
+
+	private void loadUserDefaults() {
+		try {
+			String v;
+			if ((v = pref(OPT_BUNDLED)) != null) useBundled = Boolean.parseBoolean(v);
+			if ((v = pref(OPT_LOCATIONS)) != null) locations = v;
+			if ((v = pref(OPT_SELECTION)) != null) cfg.selection = Enum.valueOf(
+				cfg.selection.getDeclaringClass(), v);
+			if ((v = pref(OPT_MIN)) != null) cfg.minMatches = Integer.parseInt(v);
+			if ((v = pref(OPT_REPLACE)) != null) cfg.replaceAnalysisNames = Boolean.parseBoolean(v);
+			if ((v = pref(OPT_FID)) != null) cfg.resolveFidConflicts = Boolean.parseBoolean(v);
+			if ((v = pref(OPT_CALLS)) != null) cfg.callTargets = Boolean.parseBoolean(v);
+			if ((v = pref(OPT_BOOKMARKS)) != null) cfg.bookmarks = Boolean.parseBoolean(v);
+			if ((v = pref(OPT_COMMENTS)) != null) cfg.comments = Boolean.parseBoolean(v);
+		}
+		catch (Exception e) {
+			Msg.warn(this, "FLIRT: ignoring bad saved option: " + e.getMessage());
+		}
+	}
+
+	private void saveUserDefaults() {
+		Map<String, String> now = new LinkedHashMap<>();
+		now.put(OPT_BUNDLED, String.valueOf(useBundled));
+		now.put(OPT_LOCATIONS, locations);
+		now.put(OPT_SELECTION, cfg.selection.name());
+		now.put(OPT_MIN, String.valueOf(cfg.minMatches));
+		now.put(OPT_REPLACE, String.valueOf(cfg.replaceAnalysisNames));
+		now.put(OPT_FID, String.valueOf(cfg.resolveFidConflicts));
+		now.put(OPT_CALLS, String.valueOf(cfg.callTargets));
+		now.put(OPT_BOOKMARKS, String.valueOf(cfg.bookmarks));
+		now.put(OPT_COMMENTS, String.valueOf(cfg.comments));
+		boolean changed = false;
+		for (Map.Entry<String, String> e : now.entrySet()) {
+			if (!e.getValue().equals(pref(e.getKey()))) {
+				Preferences.setProperty(PREF + e.getKey(), e.getValue());
+				changed = true;
+			}
+		}
+		if (changed) Preferences.store();
+	}
+
 	@Override
 	public void optionsChanged(Options options, Program program) {
 		useBundled = options.getBoolean(OPT_BUNDLED, useBundled);
@@ -257,5 +308,6 @@ public class FlirtAnalyzer extends AbstractAnalyzer {
 		cfg.bookmarks = options.getBoolean(OPT_BOOKMARKS, cfg.bookmarks);
 		cfg.comments = options.getBoolean(OPT_COMMENTS, cfg.comments);
 		reportPath = options.getString(OPT_REPORT, reportPath);
+		saveUserDefaults();
 	}
 }

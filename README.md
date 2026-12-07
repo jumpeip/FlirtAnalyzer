@@ -44,6 +44,9 @@ Signatures are read from:
 Options (*Analysis → Auto Analyze → FLIRT Signatures*): bundled sigs on/off, signature locations,
 selection mode, minimum matches, replace analysis names, resolve FID conflicts, create functions
 at call targets, bookmarks, library comment, report file (appends `addr<TAB>action name` lines).
+Ghidra keeps analysis options per program; the analyzer also saves the last values you set
+(all but the report file) as user preferences, so new imports and later sessions start from
+them instead of the built-in defaults.
 
 ## Test results (headless, Ghidra 12.2)
 
