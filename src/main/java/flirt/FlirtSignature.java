@@ -349,6 +349,11 @@ public class FlirtSignature {
 		return out;
 	}
 
+	/** True for names that only stand in for a nameless module ("", "?", "??"...). */
+	public static boolean isPlaceholder(String n) {
+		return n == null || n.isBlank() || n.chars().allMatch(c -> c == '?');
+	}
+
 	static String clean(String n) {
 		StringBuilder sb = new StringBuilder(n.length());
 		for (char c : n.toCharArray()) {

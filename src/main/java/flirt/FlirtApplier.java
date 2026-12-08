@@ -57,7 +57,8 @@ public class FlirtApplier {
 	}
 
 	public static class Stats {
-		public int named, confirmed, fidResolved, keptUser, keptAnalysis, ambiguous, candidates;
+		public int named, confirmed, fidResolved, keptUser, keptAnalysis, ambiguous, placeholders,
+			candidates;
 		public final List<String> applied = new ArrayList<>();
 
 		@Override
@@ -65,8 +66,9 @@ public class FlirtApplier {
 			return String.format(
 				"%d named, %d confirmed existing names, %d FID conflicts resolved, " +
 					"%d kept (user/imported), %d kept (other analysis name differs), " +
-					"%d ambiguous, %d candidates; signatures: %s",
-				named, confirmed, fidResolved, keptUser, keptAnalysis, ambiguous, candidates,
+					"%d ambiguous, %d placeholder names skipped, %d candidates; signatures: %s",
+				named, confirmed, fidResolved, keptUser, keptAnalysis, ambiguous, placeholders,
+				candidates,
 				applied.isEmpty() ? "none" : String.join(", ", applied));
 		}
 	}
@@ -288,6 +290,12 @@ public class FlirtApplier {
 		String lib = m.signature().library.isEmpty() ? m.signature().file.getName()
 				: m.signature().library;
 		for (FlirtSignature.Public p : m.publics()) {
+			if (FlirtSignature.isPlaceholder(p.name)) {
+				// '?' / empty names mark nameless modules in some .sig files: never apply them
+				stats.placeholders++;
+				log(entry, "SKIPPED placeholder name '" + p.name + "' (" + m.signature().file.getName() + ")");
+				continue;
+			}
 			Address a;
 			try {
 				a = entry.addNoWrap(p.offset);
